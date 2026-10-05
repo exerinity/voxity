@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voxity99';
+const CACHE_NAME = 'voxity100';
 const sc = '/app/scripts/';
 const cs = '/app/stylesheets/';
 const ms = '/app/media/';
