@@ -627,8 +627,8 @@ window.addEventListener('DOMContentLoaded', () => {
             const supportsWakeLock = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
             const modal = await msg(`
                 <div class="voxity-settings-modal">
-                    <section class="voxity-settings-section">
-                        <h3>Appearance</h3>
+                    <details class="voxity-settings-section">
+                        <summary>Appearance</summary>
                         <div class="voxity-settings-field">
                             <label for="theme_select">Theme</label>
                             <select id="theme_select" class="voxity-settings-control">
@@ -649,9 +649,9 @@ window.addEventListener('DOMContentLoaded', () => {
                             </div>
                             <small><a href="/settings/accent-from-cover" id="accent_from_cover" class="voxity-settings-cover-link">Pick from cover...</a></small>
                         </div>
-                    </section>
-                    <section class="voxity-settings-section">
-                        <h3>Audio feedback</h3>
+                    </details>
+                    <details class="voxity-settings-section" ${focusViz ? 'open' : ''}>
+                        <summary>Audio and lyrics</summary>
                         <div class="voxity-settings-field">
                             <label for="vizmode_select">Visualizer mode</label>
                             <select id="vizmode_select" class="voxity-settings-control">
@@ -686,9 +686,9 @@ window.addEventListener('DOMContentLoaded', () => {
                                 <input type="number" id="pref_titleRotationInterval_number" min="1" max="240" value="${rotationIntervalValue}" class="voxity-settings-control voxity-settings-number" ${hasSettingsApi ? '' : 'disabled'}>
                             </div>
                         </div>
-                    </section>
-                    <section class="voxity-settings-section">
-                        <h3>Preferences</h3>
+                    </details>
+                    <details class="voxity-settings-section">
+                        <summary>Preferences</summary>
                         ${hasSettingsApi ? '' : '<p class="voxity-settings-note">Not allowed</p>'}
                         <div class="voxity-settings-toggles">
                             ${PREFERENCE_TOGGLES.map(toggle => {
@@ -748,10 +748,19 @@ window.addEventListener('DOMContentLoaded', () => {
             }).join('')}
                             </div>
                         </div>
-                    </section>
+                    </details>
                     <small><a href="/i/reload_fa" onclick="event.preventDefault(); loadFA()">Icons are not showing...</a> - <a href="/i/welcome" onclick="event.preventDefault();closeTopModal(); welcome()">Show welcome modal</a> - <a href="/i/toys" onclick="event.preventDefault();closeTopModal(); openToysModal()">Toys</a><br><a href="/i/foundmedia" onclick="event.preventDefault();closeTopModal(); openImageAccentPickerModal()">Open image accent picker</a></small>
                 </div>
             `, 'Voxity settings');
+            const modalBox = modal.overlay?.firstElementChild;
+            if (modalBox) {
+                modalBox.style.maxWidth = '560px';
+                modalBox.style.width = 'min(90vw, 560px)';
+            }
+            const modalBody = modal.overlay?.querySelector('#msg-body');
+            if (modalBody) {
+                modalBody.style.maxHeight = 'calc(80vh - 11rem)';
+            }
 
             setTimeout(() => {
                 const select = document.getElementById('theme_select');
