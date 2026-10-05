@@ -1,49 +1,56 @@
-let dragSrcIndex = null;
+let draggedElement = null;
 
 function handleDragStart(e) {
-    dragSrcIndex = parseInt(this.dataset.index, 10);
+    draggedElement = this;
     this.classList.add('dragging');
-    e.dataTransfer.effectAllowed = 'move';
+    if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.dataset.index);
+    }
 }
 
 function handleDragOver(e) {
     e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-}
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    if (!draggedElement || this === draggedElement) return;
 
-function handleDragEnter() {
-    this.classList.add('drag-over');
-}
+    const list = elements.queueList;
+    const sourceIndex = Number(draggedElement.dataset.index);
+    const targetIndex = Number(this.dataset.index);
+    if (!Number.isInteger(sourceIndex) || !Number.isInteger(targetIndex)) return;
 
-function handleDragLeave() {
-    this.classList.remove('drag-over');
-}
+    const rect = this.getBoundingClientRect();
+    const insertAfter = e.clientY >= rect.top + rect.height / 2;
+    if (insertAfter ? sourceIndex === targetIndex + 1 : sourceIndex === targetIndex - 1) return;
 
-function handleDrop(e) {
-    e.stopPropagation();
-    const dragTargetIndex = parseInt(this.dataset.index, 10);
-    if (dragSrcIndex !== dragTargetIndex) {
-        const [movedItem] = queue.splice(dragSrcIndex, 1);
-        queue.splice(dragTargetIndex, 0, movedItem);
+    const movedItem = queue[sourceIndex];
+    const targetItem = queue[targetIndex];
+    const currentItem = queue[currentIndex];
+    if (!movedItem || !targetItem) return;
 
-        if (currentIndex === dragSrcIndex) {
-            currentIndex = dragTargetIndex;
-        } else if (currentIndex > dragSrcIndex && currentIndex <= dragTargetIndex) {
-            currentIndex -= 1;
-        } else if (currentIndex < dragSrcIndex && currentIndex >= dragTargetIndex) {
-            currentIndex += 1;
-        }
+    queue.splice(sourceIndex, 1);
+    const targetIndexAfterMove = queue.indexOf(targetItem);
+    const insertIndex = targetIndexAfterMove + (insertAfter ? 1 : 0);
+    queue.splice(insertIndex, 0, movedItem);
 
-        rqueue();
+    if (insertAfter) {
+        this.after(draggedElement);
+    } else {
+        this.before(draggedElement);
     }
-    return false;
+
+    currentIndex = currentItem ? queue.indexOf(currentItem) : -1;
+    Array.from(list.querySelectorAll('.queue-item')).forEach((item, index) => {
+        item.dataset.index = index;
+    });
 }
 
 function handleDragEnd() {
     const items = elements.queueList.querySelectorAll('.queue-item');
     items.forEach((item) => {
-        item.classList.remove('dragging', 'drag-over');
+        item.classList.remove('dragging');
     });
+    draggedElement = null;
 }
 
 async function handleEntry(entry, options = {}) {

@@ -61,6 +61,16 @@ function getQueueContextMenuTasks(item) {
     ];
 }
 
+function updateQueueDurationDisplay(element, duration) {
+    if (!element) return;
+    const seconds = Number(duration);
+    if (element.dataset.rawDuration === 'true' && Number.isFinite(seconds) && seconds > 0) {
+        element.textContent = `${Math.floor(seconds)}s`;
+        return;
+    }
+    element.textContent = form_time_short(duration);
+}
+
 function rqueue() {
     const ul = elements.queueList;
     if (!ul) return;
@@ -109,7 +119,16 @@ function rqueue() {
 
         const dur = document.createElement('span');
         dur.className = 'qi-dur qi-num';
-        dur.textContent = form_time_short(item.duration);
+        dur.title = 'Hover to view duration in seconds';
+        updateQueueDurationDisplay(dur, item.duration);
+        dur.addEventListener('mouseenter', () => {
+            dur.dataset.rawDuration = 'true';
+            updateQueueDurationDisplay(dur, item.duration);
+        });
+        dur.addEventListener('mouseleave', () => {
+            dur.dataset.rawDuration = 'false';
+            updateQueueDurationDisplay(dur, item.duration);
+        });
         if (item.duration == null && item.file) {
             enqueueDurationLoad(item, dur);
         }
@@ -120,9 +139,6 @@ function rqueue() {
 
         li.addEventListener('dragstart', handleDragStart);
         li.addEventListener('dragover', handleDragOver);
-        li.addEventListener('dragenter', handleDragEnter);
-        li.addEventListener('dragleave', handleDragLeave);
-        li.addEventListener('drop', handleDrop);
         li.addEventListener('dragend', handleDragEnd);
         li.addEventListener('contextmenu', (e) => {
             e.preventDefault();

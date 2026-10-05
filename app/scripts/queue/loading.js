@@ -98,9 +98,8 @@ function processNextDurationLoad() {
 
         nextItem.duration = durationValue;
         const targetEl = nextItem._pendingDurationEl;
-        const textValue = form_time_short(durationValue);
         if (targetEl && targetEl.isConnected) {
-            targetEl.textContent = textValue;
+            updateQueueDurationDisplay(targetEl, durationValue);
         } else {
             rqueue();
         }
