@@ -1,6 +1,21 @@
 const deb_ms = 100;
 let lastact = 0;
-let showTimeRemaining = false;
+let timeDurationMode = (() => {
+    try {
+        const stored = localStorage.getItem('au_time_duration_mode');
+        const mode = Number(stored);
+        return stored !== null && Number.isInteger(mode) && mode >= 0 && mode < 4 ? mode : 0;
+    } catch {
+        return 0;
+    }
+})();
+let timeCurrentRaw = (() => {
+    try {
+        return localStorage.getItem('au_time_current_raw') === 'true';
+    } catch {
+        return false;
+    }
+})();
 
 function shouldPlaySoundEffects() {
     return typeof window.VoxitySettings === 'undefined' || window.VoxitySettings.isEnabled('soundEffects');
@@ -181,8 +196,7 @@ function init() {
     });
 
     elements.player.addEventListener('timeupdate', () => {
-        const current = form_time(elements.player.currentTime);
-        elements.timeCurrent.innerHTML = current;
+        updateTimeCurrentDisplay(elements.player.currentTime);
         updateTimeDurationDisplay(elements.player.currentTime, elements.player.duration);
         elements.index.max = elements.player.duration || 100;
         elements.index.value = elements.player.currentTime;
@@ -198,8 +212,15 @@ function init() {
         }
     });
 
+    elements.timeCurrent?.addEventListener('click', () => {
+        timeCurrentRaw = !timeCurrentRaw;
+        try { localStorage.setItem('au_time_current_raw', String(timeCurrentRaw)); } catch { }
+        updateTimeCurrentDisplay(elements.player.currentTime);
+    });
+
     elements.timeDuration?.addEventListener('click', () => {
-        showTimeRemaining = !showTimeRemaining;
+        timeDurationMode = (timeDurationMode + 1) % 4;
+        try { localStorage.setItem('au_time_duration_mode', String(timeDurationMode)); } catch { }
         updateTimeDurationDisplay(elements.player.currentTime, elements.player.duration);
     });
 

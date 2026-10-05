@@ -10,19 +10,28 @@ function form_time(t) {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-function updateTimeDurationDisplay(currentTime, duration) {
-    if (!elements.timeDuration) return;
-    if (showTimeRemaining) {
-        if (!Number.isFinite(duration)) {
-            elements.timeDuration.innerHTML = '--:--';
-            return;
-        }
-        const safeCurrent = Number.isFinite(currentTime) ? currentTime : 0;
-        const remaining = Math.max(0, duration - safeCurrent);
-        elements.timeDuration.innerHTML = `-${form_time(remaining)}`;
+function updateTimeCurrentDisplay(currentTime) {
+    if (!elements.timeCurrent) return;
+    if (!Number.isFinite(currentTime)) {
+        elements.timeCurrent.textContent = '--:--';
         return;
     }
-    elements.timeDuration.innerHTML = form_time(duration);
+    const safeCurrent = Math.max(0, currentTime);
+    elements.timeCurrent.textContent = timeCurrentRaw ? `${Math.floor(safeCurrent)}s` : form_time(safeCurrent);
+}
+
+function updateTimeDurationDisplay(currentTime, duration) {
+    if (!elements.timeDuration) return;
+    const isRemaining = timeDurationMode % 2 === 1;
+    const isRaw = timeDurationMode >= 2;
+    if (!Number.isFinite(duration)) {
+        elements.timeDuration.textContent = isRaw ? '--' : '--:--';
+        return;
+    }
+    const safeCurrent = Number.isFinite(currentTime) ? currentTime : 0;
+    const time = isRemaining ? Math.max(0, duration - safeCurrent) : duration;
+    const formatted = isRaw ? `${Math.floor(time)}s` : form_time(time);
+    elements.timeDuration.textContent = isRemaining ? `-${formatted}` : formatted;
 }
 
 function attachSliderTooltip(slider, tooltip, { formatValue } = {}) {
