@@ -95,13 +95,8 @@ async function openImageAccentPickerModal() {
                         reject(new Error('No cover'));
                         return;
                     }
-                    const arr = new Uint8Array(picture.data);
-                    let binary = '';
-                    const cs = 8192;
-                    for (let i = 0; i < arr.length; i += cs) {
-                        binary += String.fromCharCode.apply(null, arr.subarray(i, i + cs));
-                    }
-                    resolve(`data:${picture.format};base64,${btoa(binary)}`);
+                    const blob = new Blob([new Uint8Array(picture.data)], { type: picture.format || 'image/jpeg' });
+                    resolve(URL.createObjectURL(blob));
                 },
                 onError: () => reject(new Error('Read failed')),
             });
@@ -166,8 +161,14 @@ async function openImageAccentPickerModal() {
     const resultsGrid = modal.overlay.querySelector('#iap-results');
 
     let previewSrc = '';
+    let owned_preview_url = '';
+    let picker_closed = false;
 
-    const setPreview = (src) => {
+    const setPreview = (src, owns_url = false) => {
+        if (owned_preview_url && owned_preview_url !== src) {
+            URL.revokeObjectURL(owned_preview_url);
+        }
+        owned_preview_url = owns_url ? src : '';
         previewSrc = src || '';
         if (previewSrc) {
             previewImg.src = previewSrc;
@@ -178,6 +179,14 @@ async function openImageAccentPickerModal() {
         }
     };
 
+    const onModalClosed = (event) => {
+        if (event.detail?.modal !== modal) return;
+        picker_closed = true;
+        setPreview('');
+        document.removeEventListener('voxity:modal-closed', onModalClosed);
+    };
+    document.addEventListener('voxity:modal-closed', onModalClosed);
+
     const updateQueuePreview = async () => {
         const sel = modal.overlay.querySelector('#iap-queue');
         const idx = sel ? parseInt(sel.value, 10) : -1;
@@ -185,8 +194,11 @@ async function openImageAccentPickerModal() {
         if (!item) return setPreview('');
         const src = await readQueuePicture(item.file).catch(() => '');
         const stillSel = modal.overlay.querySelector('#iap-queue');
-        if (!stillSel || parseInt(stillSel.value, 10) !== idx) return;
-        setPreview(src);
+        if (picker_closed || !stillSel || parseInt(stillSel.value, 10) !== idx) {
+            if (src) URL.revokeObjectURL(src);
+            return;
+        }
+        setPreview(src, !!src);
     };
 
     const refreshSourceUi = () => {
@@ -196,7 +208,7 @@ async function openImageAccentPickerModal() {
         if (source === 'upload') {
             modal.overlay.querySelector('#iap-file')?.addEventListener('change', (e) => {
                 const file = e.target.files?.[0];
-                setPreview(file ? URL.createObjectURL(file) : '');
+                setPreview(file ? URL.createObjectURL(file) : '', !!file);
             });
         } else if (source === 'playing') {
             setPreview((typeof globalart !== 'undefined' && globalart) ? globalart : '');

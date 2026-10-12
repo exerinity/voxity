@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voxity100';
+const CACHE_NAME = 'voxity100a';
 const sc = '/app/scripts/';
 const cs = '/app/stylesheets/';
 const ms = '/app/media/';
@@ -80,6 +80,7 @@ const FILES_TO_CACHE = [
   sc+'ui/preferences.js',
   sc+'ui/status.js',
   sc+'ui/textscroller.js',
+  sc+'ui/toys.js',
 
   // scripts - misc
   sc+'miscellaneous/formathelp.js',

@@ -119,21 +119,13 @@ function enlargeCover() {
                 throw_error('Not available in Electron', 2);
                 return;
             }
-            let blobUrl = globalart;
-
-            if (globalart.startsWith('data:')) {
-                const res = globalart.split(',');
-                const mime = res[0].match(/:(.*?);/)[1];
-                const bstr = atob(res[1]);
-                let n = bstr.length;
-                const u8arr = new Uint8Array(n);
-                while (n--) u8arr[n] = bstr.charCodeAt(n);
-                const blob = new Blob([u8arr], { type: mime });
-                blobUrl = URL.createObjectURL(blob);
-            }
-
+            const picture = metadata.picture;
+            if (!picture?.data) return;
+            const blob = new Blob([new Uint8Array(picture.data)], { type: picture.format || 'image/jpeg' });
+            const viewer_url = URL.createObjectURL(blob);
             const name = encodeURIComponent(metadata.title || metadata.album || 'Voxity art viewer');
-            window.open(`/cover.html?img=${encodeURIComponent(blobUrl)}&name=${name}`, '_blank');
+            const viewer_window = window.open(`/cover.html?img=${encodeURIComponent(viewer_url)}&name=${name}`, '_blank');
+            if (!viewer_window) URL.revokeObjectURL(viewer_url);
         };
     }, 0);
 }

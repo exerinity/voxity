@@ -129,17 +129,13 @@ function resetPlayerState() {
     elements.index.value = 0;
     elements.index.max = 100;
     if (typeof globalart !== 'undefined') {
-        globalart = '';
+        set_cover_artwork_url('');
         try {
             const controller = typeof window !== 'undefined' ? window.VoxityAutoAccent : null;
             if (controller && typeof controller.handleArtwork === 'function') {
                 controller.handleArtwork('');
             }
         } catch { }
-    }
-    if (typeof _ms_art_url !== 'undefined' && _ms_art_url) {
-        try { URL.revokeObjectURL(_ms_art_url); } catch { }
-        _ms_art_url = null;
     }
     const cover = document.getElementById('cover-art');
     if (cover) {

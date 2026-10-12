@@ -1,13 +1,13 @@
-function set_media_session_metadata(artUrl) {
+function set_media_session_metadata(artUrl, art_type = 'image/jpeg') {
     if ('mediaSession' in navigator) {
         try {
             const art = [];
             if (artUrl) {
                 art.push(
-                    { src: artUrl, sizes: '96x96',  type: 'image/jpeg' },
-                    { src: artUrl, sizes: '128x128', type: 'image/jpeg' },
-                    { src: artUrl, sizes: '256x256', type: 'image/jpeg' },
-                    { src: artUrl, sizes: '512x512', type: 'image/jpeg' }
+                    { src: artUrl, sizes: '96x96',  type: art_type },
+                    { src: artUrl, sizes: '128x128', type: art_type },
+                    { src: artUrl, sizes: '256x256', type: art_type },
+                    { src: artUrl, sizes: '512x512', type: art_type }
                 );
             }
             navigator.mediaSession.metadata = new MediaMetadata({
