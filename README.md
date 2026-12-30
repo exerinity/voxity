@@ -10,7 +10,7 @@ Voxity is a bizarre, feature-rich, semi-advanced PWA desktop-focused music playe
 - More info: https://exerinity.com/projects/voxity
 
 ## List of features
-- Online lyric searching and displaying, with click-to-jump lines from [LRCLIB](https://lrclib.net) or [Musixmatch (experimental)](https://www.musixmatch.com)
+- Online lyric searching and displaying, with click-to-jump lines from [LRCLIB](https://lrclib.net)
 - LRCLIB is configurable: you can query by Strict (artist, title, album, duration) or Lax (artist and title)
 - A queue with an intelligent shuffle system and drag-to-reorder
 - Metadata parsing and displaying, courtesy of jsmediatags

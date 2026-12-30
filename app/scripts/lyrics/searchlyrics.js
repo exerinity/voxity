@@ -11,20 +11,10 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
     }
 
     let lastResults = null;
-    let lastSource = (function () {
-        try {
-            const v = window.VoxitySettings?.get('lyricsSource');
-            return v === 'musixmatch' ? 'musixmatch' : 'lrclib';
-        } catch { return 'lrclib'; }
-    })();
 
     const searchFormHtml = () => `<div style="display: flex; flex-direction: column; gap: 0.75rem; margin: 1rem 0; text-align: left;">
             <input id="lrcse" placeholder="${escape_html(metadata.title)}"
                 style="padding: 0.75rem; border-radius: 8px; border: 1px solid var(--control-br); background: var(--control-bg); color: var(--fg); font-size: 0.95rem;">
-            <select id="lrcse_source" style="padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--control-br); background: var(--control-bg); color: var(--fg); font-size: 0.95rem;">
-                <option value="lrclib" ${lastSource !== 'musixmatch' ? 'selected' : ''}>LRCLIB</option>
-                <option value="musixmatch" ${lastSource === 'musixmatch' ? 'selected' : ''}>Musixmatch</option>
-            </select>
             <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
                 <button id="lrsea" style="background: #27ae60;">Search</button>
             </div><br>
@@ -36,13 +26,10 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
     function attachSearchForm(initialQuery) {
         setTimeout(() => {
             const sin = document.getElementById('lrcse');
-            const srcSel = document.getElementById('lrcse_source');
             if (sin) sin.value = initialQuery !== undefined ? initialQuery : `${metadata.title || ''} ${metadata.artist || ''}`.trim();
-            if (srcSel) srcSel.value = lastSource;
             document.getElementById('lrsea')?.addEventListener('click', async () => {
                 const q = (sin?.value || '').trim() || metadata.title;
-                lastSource = srcSel?.value || 'lrclib';
-                await doSearch(q, lastSource);
+                await doSearch(q);
             });
         }, 0);
     }
@@ -53,28 +40,17 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
         attachSearchForm(metadata.title || '');
     }
 
-    async function doSearch(query, source) {
+    async function doSearch(query) {
         modal.setTitle('Searching...');
         try {
-            let results;
-            if (source === 'musixmatch') {
-                const params = new URLSearchParams({ title: query, artist: '', album: '' });
-                const res = await fetch(`${MUSIXMATCH_PROXY_BASE}/search?${params}`);
-                results = await res.json();
-                if (!res.ok || !Array.isArray(results) || results.length === 0) {
-                    modal.setTitle('Search for lyrics');
-                    return throw_error('No results');
-                }
-            } else {
-                const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
-                results = await res.json();
-                if (!Array.isArray(results) || results.length === 0) {
-                    modal.setTitle('Search for lyrics');
-                    return throw_error('No results');
-                }
+            const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
+            const results = await res.json();
+            if (!Array.isArray(results) || results.length === 0) {
+                modal.setTitle('Search for lyrics');
+                return throw_error('No results');
             }
             lastResults = results.slice(0, 10);
-            showResults(lastResults, source);
+            showResults(lastResults);
         } catch (e) {
             modal.setTitle('Search for lyrics');
             throw_error(escape_html(e));
@@ -95,13 +71,9 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
         return form_time(duration);
     }
 
-    function showResults(results, source) {
+    function showResults(results) {
         modal.setTitle('Results');
         const listHtml = results.map(r => {
-            if (source === 'musixmatch') {
-                const isSynced = r.type === 'Synced';
-                return `<p data-lookup-id="${escape_html(r.lookup_id)}" data-type="${escape_html(r.type)}" style="cursor:pointer; margin:0.5rem 0;"><strong>${escape_html(r.title)}</strong> by ${escape_html(r.artist)} (${formatResultDuration(r.duration_sec ?? r.duration)})${syncBadgeHtml(isSynced)}</p>`;
-            }
             const isSynced = !!r.syncedLyrics;
             return `<p data-id="${escape_html(r.id)}" style="cursor:pointer; margin:0.5rem 0;"><strong>${escape_html(r.trackName)}</strong> by ${escape_html(r.artistName)} (${escape_html(r.albumName)}) (${formatResultDuration(r.duration)})${syncBadgeHtml(isSynced)}</p>`;
         }).join('');
@@ -114,14 +86,9 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
             </div>`);
         setTimeout(() => {
             document.getElementById('back_to_search')?.addEventListener('click', () => showSearchForm());
-            const selector = source === 'musixmatch' ? '[data-lookup-id]' : '[data-id]';
-            document.querySelectorAll(selector).forEach(p => {
+            document.querySelectorAll('[data-id]').forEach(p => {
                 p.addEventListener('click', () => {
-                    if (source === 'musixmatch') {
-                        loadMusixmatchLyrics(p.dataset.lookupId, p.dataset.type, results);
-                    } else {
-                        loadLrclibLyrics(p.dataset.id, results);
-                    }
+                    loadLrclibLyrics(p.dataset.id, results);
                 });
             });
         }, 0);
@@ -133,10 +100,10 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
             const res = await fetch(`https://lrclib.net/api/get/${id}`);
             const data = await res.json();
             if (data.syncedLyrics || data.plainLyrics) {
-                showLyricsPreview(data, results, 'lrclib');
+                showLyricsPreview(data, results);
             } else {
                 throw_error('No lyrics found');
-                showResults(results, 'lrclib');
+                showResults(results);
             }
         } catch (e) {
             modal.setTitle('Results');
@@ -144,26 +111,7 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
         }
     }
 
-    async function loadMusixmatchLyrics(lookupId, type, results) {
-        modal.setTitle('Loading...');
-        try {
-            const params = new URLSearchParams({ lookup_id: lookupId, type });
-            const res = await fetch(`${MUSIXMATCH_PROXY_BASE}/lookup?${params}`);
-            const data = await res.json();
-            if (!res.ok || typeof data?.lyrics !== 'string' || !data.lyrics.trim()) {
-                throw_error('No lyrics found');
-                showResults(results, 'musixmatch');
-                return;
-            }
-            const wrapped = type === 'Synced' ? { syncedLyrics: data.lyrics } : { plainLyrics: data.lyrics };
-            showLyricsPreview(wrapped, results, 'musixmatch');
-        } catch (e) {
-            modal.setTitle('Results');
-            throw_error(escape_html(e));
-        }
-    }
-
-    function showLyricsPreview(data, results, source) {
+    function showLyricsPreview(data, results) {
         modal.setContent(`<div style="max-height:300px; overflow-y:auto; border:1px solid var(--control-br); border-radius:8px; padding:0.75rem; background:var(--control-bg); color:var(--fg);">
                 <pre style="white-space:pre-wrap; color:var(--fg);">${escape_html(data.syncedLyrics || data.plainLyrics)}</pre>
             </div>
@@ -180,7 +128,7 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
                     back.textContent = 'Back';
                     back.style.cssText = 'padding:10px 16px; background:var(--btn-bg); color:var(--fg); border:none; border-radius:6px; cursor:pointer;';
                     foot.prepend(back);
-                    back.addEventListener('click', () => showResults(results, source));
+                    back.addEventListener('click', () => showResults(results));
                 }
             } catch { }
             document.getElementById('insert_lyrics')?.addEventListener('click', () => {

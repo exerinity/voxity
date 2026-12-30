@@ -7,7 +7,6 @@
         titleRotationInterval: 5,
         staticSongTitle: true,
         autoLyrics: true,
-        lyricsSource: 'lrclib',
         lrclibMode: 'strict',
         songNotifications: false,
         wakeLock: false,
@@ -27,6 +26,9 @@
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object') {
                 values = { ...DEFAULTS, ...parsed };
+                Object.keys(values).forEach((key) => {
+                    if (!(key in DEFAULTS)) delete values[key];
+                });
                 Object.keys(DEFAULTS).forEach((key) => {
                     if (typeof DEFAULTS[key] === 'boolean') {
                         values[key] = !!values[key];

@@ -159,9 +159,5 @@ document.addEventListener('voxity:settings-changed', (event) => {
         if (event.detail.value) {
             maybeExecuteAutoLyrics({ force: true });
         }
-        return;
-    }
-    if (key === 'lyricsSource' && shouldAutoSearchLyrics()) {
-        maybeExecuteAutoLyrics({ force: true });
     }
 });

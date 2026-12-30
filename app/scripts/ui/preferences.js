@@ -88,18 +88,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 note: 'Toggle shuffle so upcoming tracks play in a random order',
             },
         ];
-        const LYRICS_SOURCES = [
-            {
-                key: 'lrclib',
-                label: 'LRCLIB.net',
-                note: 'Stable, more precise lookups, but crowd-sourced, so could be wrong for lesser known songs <a href="/settings/lrclib" class="voxity-settings-configure">(config)</a>',
-            },
-            {
-                key: 'musixmatch',
-                label: 'Musixmatch.com',
-                note: 'Unstable, less precise lookups, but professional enterprise lyrics, so spot-on for popular songs, rough for others',
-            },
-        ];
 
         async function openLrclibConfigModal() {
             const hasSettingsApi = typeof window !== 'undefined' && typeof window.VoxitySettings !== 'undefined';
@@ -617,11 +605,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 if (!Number.isFinite(stored)) return DEFAULT_ROTATION_INTERVAL;
                 return Math.min(240, Math.max(1, Math.round(stored)));
             })();
-            const selectedLyricsSource = (function () {
-                if (!hasSettingsApi) return 'lrclib';
-                const stored = window.VoxitySettings.get('lyricsSource');
-                return stored === 'musixmatch' ? 'musixmatch' : 'lrclib';
-            })();
             const selectedShuffleAction = (function () {
                 if (!hasSettingsApi) return 'shuffle';
                 const stored = window.VoxitySettings.get('shuffleButtonAction');
@@ -720,20 +703,8 @@ window.addEventListener('DOMContentLoaded', () => {
             }).join('')}
                         </div>
                         <div class="voxity-settings-field">
-                            <label>Lyrics source</label>
-                            <div class="voxity-settings-lyrics-options">
-                                ${LYRICS_SOURCES.map(source => {
-                const checked = source.key === selectedLyricsSource ? 'checked' : '';
-                const disabled = hasSettingsApi ? '' : 'disabled';
-                return `<label class="voxity-settings-lyrics-option"${hasSettingsApi ? '' : ' data-disabled="true"'}>
-                                                    <input type="radio" name="lyrics_source" value="${source.key}" data-label="${source.label}" ${checked} ${disabled}>
-                                                    <div>
-                                                        <strong>${source.label}</strong>
-                                                        <p class="voxity-settings-small">${source.note}</p>
-                                                    </div>
-                                                </label>`;
-            }).join('')}
-                            </div>
+                            <label>Lyrics</label>
+                            <p class="voxity-settings-small"><a href="/settings/lrclib" class="voxity-settings-configure">Configure LRCLIB</a></p>
                         </div>
                         <div class="voxity-settings-field">
                             <label>What should the shuffle button do?</label>
@@ -781,7 +752,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 const rotationSlider = document.getElementById('pref_titleRotationInterval');
                 const rotationNumber = document.getElementById('pref_titleRotationInterval_number');
                 const settingsApi = typeof window.VoxitySettings !== 'undefined' ? window.VoxitySettings : null;
-                const lyricsSourceInputs = Array.from(document.querySelectorAll('input[name="lyrics_source"]'));
                 const shuffleActionInputs = Array.from(document.querySelectorAll('input[name="shuffle_action"]'));
                 const configureLinks = Array.from(document.querySelectorAll('.voxity-settings-configure'));
                 configureLinks.forEach(link => {
@@ -947,14 +917,6 @@ window.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (settingsApi) {
-                    const normalizeLyricsSource = (value) => value === 'musixmatch' ? 'musixmatch' : 'lrclib';
-                    const syncLyricsSourceInputs = (value) => {
-                        const normalized = normalizeLyricsSource(value);
-                        lyricsSourceInputs.forEach(input => {
-                            input.checked = input.value === normalized;
-                        });
-                        return normalized;
-                    };
                     const ensureWakeLockPreference = async (checked) => {
                         const controller = typeof window !== 'undefined' ? window.VoxityWakeLock : null;
                         if (!controller) {
@@ -974,21 +936,6 @@ window.addEventListener('DOMContentLoaded', () => {
                         await controller.disable();
                         return true;
                     };
-
-                    if (lyricsSourceInputs.length) {
-                        syncLyricsSourceInputs(settingsApi.get('lyricsSource'));
-                        lyricsSourceInputs.forEach(input => {
-                            input.addEventListener('change', () => {
-                                if (!input.checked) return;
-                                const normalized = syncLyricsSourceInputs(input.value);
-                                settingsApi.set('lyricsSource', normalized);
-                                try {
-                                    const label = input.dataset.label || normalized;
-                                    modal_title_up(`Lyrics source: ${label}`);
-                                } catch { }
-                            });
-                        });
-                    }
 
                     if (shuffleActionInputs.length) {
                         shuffleActionInputs.forEach(input => {
