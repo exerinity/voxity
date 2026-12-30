@@ -74,9 +74,11 @@ function vis_init() {
         if (t - lastFrame < 1000 / FPS) return;
         lastFrame = t;
 
-        if (mode === 'winamp') {
+        if (mode === 'super') {
+            ctx.globalCompositeOperation = 'destination-out';
             ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
             ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'source-over';
         } else {
             ctx.clearRect(0, 0, W, H);
         }

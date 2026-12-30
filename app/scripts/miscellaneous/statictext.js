@@ -56,7 +56,7 @@ const hotkeys_content = `<ul style="list-style-type:none;padding:0;margin:0;">
 
 const days_since_release = Math.floor((Date.now() - new Date(2025, 6, 11).getTime()) / 86400000);
 
-const about_content = `Voxity is a modular <abbr title="Progressive Web App">PWA</abbr> music player created by <a href="https://exerinity.com" target="_blank" rel="noopener">exerinity</a>, written in vanilla JavaScript.</p>
+const about_content = () => `Voxity is a modular <abbr title="Progressive Web App">PWA</abbr> music player created by <a href="https://exerinity.com" target="_blank" rel="noopener">exerinity</a>, written in vanilla JavaScript.</p>
 <p>Voxity was incepted in July 2025 and first released on the 11th as "Music player" - ${days_since_release.toLocaleString()} days ago. It was renamed to <a href="/releases#v25" target="_blank"><strong>Audion</strong> on the 25th of August</a>, <a href="/releases#v59" target="_blank">then <strong>Voxity</strong> on the 13th of October</a>.</p>
         <a href="/git/README.md" target="_blank" rel="noopener">More about Voxity</a> - <a href="/releases" onclick="event.preventDefault(); relnote()" style="cursor: pointer">Release notes</a> - <a href="https://xebrine.com" target="_blank">Also try Xebrine!</a><br>
                 <p style="font-size:0.9rem; color:#888; margin:0.5rem 0 0;">

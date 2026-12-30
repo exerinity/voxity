@@ -110,7 +110,7 @@ async function openImageAccentPickerModal() {
         const label = meta.title
             ? `${act_truncate(meta.title, 16)}${meta.artist ? ` by ${act_truncate(meta.artist, 16)}` : ''}${meta.album ? ` (${act_truncate(meta.album, 16)})` : ''}`
             : act_truncate(item.displayName, 16);
-        return `<option value="${idx}">${label}</option>`;
+        return `<option value="${idx}">${escape_html(label)}</option>`;
     }).join('');
 
     const renderSourceInput = (source) => {
@@ -118,7 +118,7 @@ async function openImageAccentPickerModal() {
             return `<input type="file" id="iap-file" accept="image/*" class="voxity-settings-control" style="width:100%;box-sizing:border-box;">`;
         }
         if (source === 'playing') {
-            return `<p class="voxity-settings-small">${metadata.album || metadata.title || "Nothing here"}</p>`;
+            return `<p class="voxity-settings-small">${escape_html(metadata.album || metadata.title || "Nothing here")}</p>`;
         }
         if (!queueOptions) {
             return `<p class="voxity-settings-small">The queue is empty</p>`;

@@ -117,16 +117,25 @@ function queueScrollRefresh() {
     }
 }
 
+function escape_html(text) {
+    return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function truncate(text) {
     const truncate_max = maxtruncate();
 
     if (text.length <= truncate_max) {
-        return `<span>${text}</span>`;
+        return `<span>${escape_html(text)}</span>`;
     }
     queueScrollRefresh();
     return `
         <div class="mqcont">
-            <div class="mqtext">${text}</div>
+            <div class="mqtext">${escape_html(text)}</div>
         </div>
     `;
 }

@@ -22,6 +22,8 @@ function lrc_parse(syncedLyrics) {
     }).filter(line => line !== null);
 }
 
+let lastLyricsRender = null;
+
 function lrc_play(lrc_currents, act_index) {
 
     lrc_con.innerHTML = '';
@@ -51,7 +53,7 @@ function lrc_play(lrc_currents, act_index) {
             p.addEventListener('click', () => {
                 player.currentTime = line.time;
                 if (player.paused) player.play().catch(() => { });
-                stat_up(`<i class="fa-solid fa-frog"></i> Jumping to "${line.text.slice(0, 25)}" at ${Math.floor(line.time / 60)}:${String(Math.floor(line.time % 60)).padStart(2, '0')}...`);
+                stat_up(`<i class="fa-solid fa-frog"></i> Jumping to "${escape_html(line.text.slice(0, 25))}" at ${Math.floor(line.time / 60)}:${String(Math.floor(line.time % 60)).padStart(2, '0')}...`);
             });
         }
 
@@ -100,6 +102,15 @@ function update_lyrics() {
         }
     }
 
+    const unchanged = lastLyricsRender
+        && lastLyricsRender.data === lrc_data
+        && lastLyricsRender.start === lrc_si
+        && lastLyricsRender.end === lrc_en
+        && lastLyricsRender.active === act_index
+        && lastLyricsRender.display === display_index;
+    if (unchanged) return;
+    lastLyricsRender = { data: lrc_data, start: lrc_si, end: lrc_en, active: act_index, display: display_index };
+
     for (let i = lrc_si; i <= lrc_en; i++) {
         lrc_currents.push({ ...lrc_data[i], originalIndex: i });
     }
@@ -120,6 +131,7 @@ function update_lyrics() {
 function lrc_wipe() {
     document.getElementById('lyrics').innerHTML = '';
     lrc_data = [];
+    lastLyricsRender = null;
 }
 
 function setCurrentFile(file) {

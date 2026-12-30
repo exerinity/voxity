@@ -55,7 +55,7 @@ const max_spd = /firefox|fxios/i.test(navigator.userAgent) ? 8.0 : 14.0;
 
 document.getElementById('speedc').addEventListener('click', debounce(() => {
     if (!elements.player.currentTime) return throw_error('No track playing!');
-    const cur_spd = elements.speed.value;
+    const cur_spd = playback_rate ?? elements.speed.value;
     msg(`<div style="display: flex; flex-direction: column; gap: 1rem; margin: 1rem 0;">
             <div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -86,6 +86,7 @@ document.getElementById('speedc').addEventListener('click', debounce(() => {
                     return;
                 }
                 elements.speed.value = value;
+                playback_rate = value;
                 elements.player.playbackRate = value;
 
                 let icon = '<i class="fa-solid fa-gauge-high fa-flip-horizontal"></i>';

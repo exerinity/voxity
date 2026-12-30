@@ -19,7 +19,7 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
     })();
 
     const searchFormHtml = () => `<div style="display: flex; flex-direction: column; gap: 0.75rem; margin: 1rem 0; text-align: left;">
-            <input id="lrcse" placeholder="${metadata.title}"
+            <input id="lrcse" placeholder="${escape_html(metadata.title)}"
                 style="padding: 0.75rem; border-radius: 8px; border: 1px solid var(--control-br); background: var(--control-bg); color: var(--fg); font-size: 0.95rem;">
             <select id="lrcse_source" style="padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid var(--control-br); background: var(--control-bg); color: var(--fg); font-size: 0.95rem;">
                 <option value="lrclib" ${lastSource !== 'musixmatch' ? 'selected' : ''}>LRCLIB</option>
@@ -76,7 +76,8 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
             lastResults = results.slice(0, 10);
             showResults(lastResults, source);
         } catch (e) {
-            throw_error(e);
+            modal.setTitle('Search for lyrics');
+            throw_error(escape_html(e));
         }
     }
 
@@ -99,10 +100,10 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
         const listHtml = results.map(r => {
             if (source === 'musixmatch') {
                 const isSynced = r.type === 'Synced';
-                return `<p data-lookup-id="${r.lookup_id}" data-type="${r.type}" style="cursor:pointer; margin:0.5rem 0;"><strong>${r.title || ''}</strong> by ${r.artist || ''} (${formatResultDuration(r.duration_sec ?? r.duration)})${syncBadgeHtml(isSynced)}</p>`;
+                return `<p data-lookup-id="${escape_html(r.lookup_id)}" data-type="${escape_html(r.type)}" style="cursor:pointer; margin:0.5rem 0;"><strong>${escape_html(r.title)}</strong> by ${escape_html(r.artist)} (${formatResultDuration(r.duration_sec ?? r.duration)})${syncBadgeHtml(isSynced)}</p>`;
             }
             const isSynced = !!r.syncedLyrics;
-            return `<p data-id="${r.id}" style="cursor:pointer; margin:0.5rem 0;"><strong>${r.trackName}</strong> by ${r.artistName} (${r.albumName}) (${formatResultDuration(r.duration)})${syncBadgeHtml(isSynced)}</p>`;
+            return `<p data-id="${escape_html(r.id)}" style="cursor:pointer; margin:0.5rem 0;"><strong>${escape_html(r.trackName)}</strong> by ${escape_html(r.artistName)} (${escape_html(r.albumName)}) (${formatResultDuration(r.duration)})${syncBadgeHtml(isSynced)}</p>`;
         }).join('');
         modal.setContent(`<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
                 <button id="back_to_search" style="padding:6px 10px; background:var(--btn-bg); border:none; border-radius:6px; cursor:pointer;">Back</button>
@@ -138,7 +139,8 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
                 showResults(results, 'lrclib');
             }
         } catch (e) {
-            throw_error(e);
+            modal.setTitle('Results');
+            throw_error(escape_html(e));
         }
     }
 
@@ -156,13 +158,14 @@ document.getElementById('searchlrclib').addEventListener('click', debounce(async
             const wrapped = type === 'Synced' ? { syncedLyrics: data.lyrics } : { plainLyrics: data.lyrics };
             showLyricsPreview(wrapped, results, 'musixmatch');
         } catch (e) {
-            throw_error(e);
+            modal.setTitle('Results');
+            throw_error(escape_html(e));
         }
     }
 
     function showLyricsPreview(data, results, source) {
         modal.setContent(`<div style="max-height:300px; overflow-y:auto; border:1px solid var(--control-br); border-radius:8px; padding:0.75rem; background:var(--control-bg); color:var(--fg);">
-                <pre style="white-space:pre-wrap; color:var(--fg);">${data.syncedLyrics || data.plainLyrics}</pre>
+                <pre style="white-space:pre-wrap; color:var(--fg);">${escape_html(data.syncedLyrics || data.plainLyrics)}</pre>
             </div>
             <div style="display:flex; gap:0.5rem; justify-content:flex-end; margin-top:1rem;">
                 <button id="insert_lyrics" style="padding:10px 16px; background:#27ae60; color:var(--fg-strong); border:none; border-radius:6px; cursor:pointer;">Insert lyrics</button>

@@ -311,7 +311,7 @@ async function get_lyrics(trackName, artistName, albumName, duration, options = 
     lrc_con.innerHTML = `
   <div style="display:flex;align-items:center;gap:8px;">
     <div class="spinner"></div>
-    <span>Searching ${sourceLabel || "for lyrics"} for ${trackName || "unknown track"} by ${artistName || "unknown artist"}...</span>
+    <span>Searching ${sourceLabel || "for lyrics"} for ${escape_html(trackName || "unknown track")} by ${escape_html(artistName || "unknown artist")}...</span>
     </div>`;
     try {
         const fetcher = sourceKey === LYRICS_SOURCE_KEYS.MUSIXMATCH ? fetchLyricsFromMusixmatch : fetchLyricsFromLrclib;
@@ -328,7 +328,7 @@ async function get_lyrics(trackName, artistName, albumName, duration, options = 
         }
         if (result && result.kind === 'synced' && typeof result.lyrics === 'string') {
             lrc_data = lrc_parse(result.lyrics);
-            stat_up(`<i class="fa-solid fa-check"></i> Found lyrics for <strong>${metadata.title}</strong> by <strong>${metadata.artist}</strong> via ${sourceLabel} in ${Date.now() - start}ms`);
+            stat_up(`<i class="fa-solid fa-check"></i> Found lyrics for <strong>${escape_html(metadata.title)}</strong> by <strong>${escape_html(metadata.artist)}</strong> via ${sourceLabel} in ${Date.now() - start}ms`);
             finishLyricsRequest();
             update_lyrics();
             return;
@@ -337,7 +337,7 @@ async function get_lyrics(trackName, artistName, albumName, duration, options = 
             lrc_data = result.lyrics.split('\n').map(line => ({ time: 0, text: line }));
             finishLyricsRequest();
             update_lyrics();
-            stat_up(`<i class="fa-solid fa-minus"></i> Found unsynced lyrics for <strong>${metadata.title}</strong> by <strong>${metadata.artist}</strong> via ${sourceLabel} in ${Date.now() - start}ms`);
+            stat_up(`<i class="fa-solid fa-minus"></i> Found unsynced lyrics for <strong>${escape_html(metadata.title)}</strong> by <strong>${escape_html(metadata.artist)}</strong> via ${sourceLabel} in ${Date.now() - start}ms`);
             return;
         }
         stat_up(`<i class="fa-solid fa-xmark"></i> No lyrics found via ${sourceLabel} (${Date.now() - start}ms)`);
@@ -350,7 +350,7 @@ async function get_lyrics(trackName, artistName, albumName, duration, options = 
             return;
         } else {
             stat_up(`<i class="fa-solid fa-xmark"></i> Error loading lyrics, check the toast notification`);
-            throw_error(`${e}`);
+            throw_error(escape_html(e));
         }
         lrc_con.innerHTML = '';
         lrc_data = [];

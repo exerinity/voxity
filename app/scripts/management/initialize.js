@@ -69,6 +69,7 @@ let stat_out = null;
 let currentObjectUrl = null;
 let pt = 0;
 let cph = null;
+let playback_rate = null;
 let scrollRefreshQueued = false;
 let scrollResizeBound = false;
 let scrollRetryAttempts = 0;
@@ -259,7 +260,8 @@ function init() {
         } else {
             icon = hi;
         }
-        elements.player.playbackRate = elements.speed.value;
+        playback_rate = parseFloat(elements.speed.value);
+        elements.player.playbackRate = playback_rate;
         elements.speed_min.innerHTML = '0.1x';
         elements.speed_max.innerHTML = '2.0x';
         stat_up(`${icon} Speed: <strong>${elements.speed.value}x</strong>`);
@@ -309,9 +311,10 @@ function init() {
         } catch { }
     }
 
-    const dropTarget = document.getElementById('dropzone');
-    if (dropTarget) {
+    [document.getElementById('dropzone'), document.getElementById('droppedzone')].forEach((dropTarget) => {
+        if (!dropTarget) return;
         dropTarget.addEventListener('dragover', (e) => {
+            if (!e.dataTransfer.types.includes('Files')) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
         });
@@ -321,15 +324,14 @@ function init() {
 
             if (dt?.items && dt.items.length > 0) {
                 const directFiles = [];
-                let processed = false;
+                const directories = [];
 
                 for (const item of dt.items) {
                     const entry = item.webkitGetAsEntry?.();
                     if (!entry) continue;
 
                     if (entry.isDirectory) {
-                        processed = true;
-                        await handleEntry(entry);
+                        directories.push(entry);
                         continue;
                     }
 
@@ -341,20 +343,22 @@ function init() {
                     }
                 }
 
+                for (const directory of directories) {
+                    await handleEntry(directory);
+                }
+
                 if (directFiles.length > 0) {
-                    processed = true;
                     quf(directFiles);
                 }
 
-                if (processed) return;
+                if (directFiles.length > 0 || directories.length > 0) return;
             }
 
             if (dt?.files && dt.files.length > 0) {
                 quf(dt.files);
             }
         });
-
-    }
+    });
 
     document.getElementById('nexttrack')?.addEventListener('click', debounce(() => contin()));
     document.getElementById('prevtrack')?.addEventListener('click', debounce(() => previ()));

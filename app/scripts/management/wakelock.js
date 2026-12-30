@@ -9,6 +9,8 @@ const VoxityWakeLock = (() => {
         || typeof document.visibilityState === 'undefined'
         || document.visibilityState === 'visible';
 
+    const isPlaying = () => !elements.player.paused;
+
     const attachReleaseHandler = (current) => {
         if (!current) return;
         const handler = () => {
@@ -44,7 +46,7 @@ const VoxityWakeLock = (() => {
     };
 
     const requestWakeLock = async ({ silent = false } = {}) => {
-        if (!desired || !isSupported() || !isVisible()) {
+        if (!desired || !isSupported() || !isVisible() || !isPlaying()) {
             return false;
         }
         if (sentinel) {
@@ -57,6 +59,7 @@ const VoxityWakeLock = (() => {
             .then((newSentinel) => {
                 sentinel = newSentinel;
                 attachReleaseHandler(newSentinel);
+                if (!desired || !isPlaying()) releaseWakeLock();
                 return true;
             })
             .catch((error) => {
@@ -88,7 +91,7 @@ const VoxityWakeLock = (() => {
             }
             return false;
         }
-        if (!isVisible()) {
+        if (!isVisible() || !isPlaying()) {
             return true;
         }
         const acquired = await requestWakeLock({ silent });
@@ -119,6 +122,13 @@ const VoxityWakeLock = (() => {
             }
         });
     }
+
+    elements.player.addEventListener('play', () => {
+        requestWakeLock({ silent: true });
+    });
+    elements.player.addEventListener('pause', () => {
+        releaseWakeLock();
+    });
 
     return {
         supported: isSupported,

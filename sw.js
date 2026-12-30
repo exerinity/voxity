@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voxity100a';
+const CACHE_NAME = 'voxity100b';
 const sc = '/app/scripts/';
 const cs = '/app/stylesheets/';
 const ms = '/app/media/';
@@ -16,11 +16,11 @@ const FILES_TO_CACHE = [
   '/sw.js',
 
   // media
-  ms+'welcome.ogg',
-  ms+'error.ogg',
-  ms+'message.ogg',
-  ms+'done.ogg',
-  ms+'time.ogg',
+  ms+'sfx/welcome.ogg',
+  ms+'sfx/error.ogg',
+  ms+'sfx/message.ogg',
+  ms+'sfx/done.ogg',
+  ms+'sfx/time.ogg',
 
   // stylesheets
   cs+'controls.css',
@@ -48,6 +48,7 @@ const FILES_TO_CACHE = [
 
   // scripts - audio
   sc+'audio/analyzer.js',
+  sc+'audio/equalizer.js',
   sc+'audio/event.js',
   sc+'audio/visualizer.js',
 
@@ -179,7 +180,7 @@ self.addEventListener('fetch', event => {
           return netres;
         })
         .catch(() =>
-          caches.match(req).then(cached => cached || caches.match('/index.html'))
+          caches.match(req).then(cached => cached || caches.match('/'))
         )
     );
     return;
@@ -190,9 +191,8 @@ self.addEventListener('fetch', event => {
       const netfet = fetch(req)
         .then(netres => {
           if (netres && netres.status === 200) {
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put(req, netres.clone())
-            );
+            const copy = netres.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
           }
           return netres;
         })

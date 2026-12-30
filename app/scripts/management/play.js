@@ -24,11 +24,11 @@ function play(file, name) {
             document.getElementById('plps').innerHTML = '<i class="fa-solid fa-pause"></i>';
             context_init(elements.player);
             vis_init();
-            elements.title2.innerHTML = name;
+            elements.title2.textContent = name;
             get_meta(file);
             const ra = parseFloat(elements.vol.value);
             elements.player.volume = isNaN(ra) ? 1 : Math.max(0, Math.min(1, ra / 2));
-            const rt = parseFloat(elements.speed.value);
+            const rt = playback_rate ?? parseFloat(elements.speed.value);
             elements.player.playbackRate = isNaN(rt) ? 1 : rt;
             calqueue();
         }).catch(e => {

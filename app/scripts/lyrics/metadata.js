@@ -40,7 +40,7 @@ function get_meta(file) {
                 cover.classList.remove('hidden');
                 cover.title = metadata.album || metadata.title || 'Cover art';
                 cover.alt = `Cover art for ${metadata.album || metadata.title} by ${metadata.artist}`;
-                notifyAutoAccentController(globalart, metadata.album);
+                notifyAutoAccentController(globalart, tags.album ? `${metadata.artist} - ${metadata.album}` : null);
                 updateFaviconFromArtwork(metadata.picture);
                 set_media_session_metadata(globalart, metadata.picture.format || 'image/jpeg');
             } else {
@@ -82,7 +82,7 @@ function get_meta(file) {
 
             document.getElementById('artist').innerHTML = '';
             document.getElementById('album').innerHTML = '';
-            document.getElementById('np2').innerHTML = act_truncate(file.name || 'Unknown track');
+            document.getElementById('np2').textContent = act_truncate(file.name || 'Unknown track');
             document.title = '';
             const cover = document.getElementById('cover-art');
             cover.classList.add('hidden');

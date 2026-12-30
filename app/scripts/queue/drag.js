@@ -42,6 +42,8 @@ function handleDragOver(e) {
     currentIndex = currentItem ? queue.indexOf(currentItem) : -1;
     Array.from(list.querySelectorAll('.queue-item')).forEach((item, index) => {
         item.dataset.index = index;
+        const num = item.querySelector('.qi-num');
+        if (num) num.textContent = String(index + 1);
     });
 }
 

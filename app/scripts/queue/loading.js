@@ -1,3 +1,13 @@
+function omitBrokenItem(item, idx) {
+    const name = item.displayName || item.file.name;
+    queue.splice(idx, 1);
+    if (currentIndex > idx) currentIndex -= 1;
+    onQueueItemRemoved(item);
+    durationLoadUnsupportedCount++;
+    durationLoadUnsupportedFiles.push(name);
+    stat_up(`<i class="fa-solid fa-circle-exclamation"></i> Ignoring broken file: ${escape_html(name)}`);
+}
+
 function processNextDurationLoad() {
     if (durationLoadInProgress) return;
     const nextItem = durationLoadQueue.shift();
@@ -5,7 +15,7 @@ function processNextDurationLoad() {
         if (durationLoadUnsupportedCount > 0) {
             if (durationLoadUnsupportedFiles.length > 0) {
                 const list = durationLoadUnsupportedFiles
-                    .map(n => `${n}`)
+                    .map(escape_html)
                     .join('<br>');
 
                 if (durationLoadUnsupportedCount < 10) {
@@ -78,18 +88,14 @@ function processNextDurationLoad() {
         const idx = findIndexById(nextItem.id);
         const pos = idx !== -1 ? idx + 1 : (queue.length ? queue.length : 1);
         const total = queue.length || 1;
-        stat_up(`<i class="fa-solid fa-people-carry-box"></i> Processing: <strong>${nextItem.displayName || nextItem.file.name}</strong> (${pos} of ${total})...`);
+        stat_up(`<i class="fa-solid fa-people-carry-box"></i> Processing: <strong>${escape_html(nextItem.displayName || nextItem.file.name)}</strong> (${pos} of ${total})...`);
         calqueue();
 
         if (!Number.isFinite(durationValue) || durationValue <= 0) {
             if (idx === currentIndex) {
                 nextItem.duration = 0;
             } else if (idx !== -1) {
-                queue.splice(idx, 1);
-                onQueueItemRemoved(nextItem);
-                durationLoadUnsupportedCount++;
-                try { durationLoadUnsupportedFiles.push(nextItem.displayName || nextItem.file.name); } catch { null }
-                stat_up(`<i class="fa-solid fa-circle-exclamation"></i> Ignoring broken file: ${nextItem.displayName || nextItem.file.name}`);
+                omitBrokenItem(nextItem, idx);
             }
             rqueue();
             cleanup();
@@ -113,11 +119,7 @@ function processNextDurationLoad() {
         }
         const idx = findIndexById(nextItem.id);
         if (idx !== -1 && idx !== currentIndex) {
-            queue.splice(idx, 1);
-            onQueueItemRemoved(nextItem);
-            durationLoadUnsupportedCount++;
-            try { durationLoadUnsupportedFiles.push(nextItem.displayName || nextItem.file.name); } catch { null }
-            stat_up(`<i class="fa-solid fa-circle-exclamation"></i> Ignoring broken file: ${nextItem.displayName || nextItem.file.name}`);
+            omitBrokenItem(nextItem, idx);
         } else if (idx === currentIndex) {
             nextItem.duration = 0;
         }

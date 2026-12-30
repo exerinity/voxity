@@ -434,6 +434,7 @@ window.addEventListener('DOMContentLoaded', () => {
             const handleArtwork = (src, album) => {
                 latestArtworkSrc = src || '';
                 if (!src) {
+                    currentRequestToken += 1;
                     lastFiredAlbum = null;
                     applyPreferredAccentColor();
                     return;
@@ -451,6 +452,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
             const syncPreference = () => {
                 if (!isPreferenceEnabled()) {
+                    currentRequestToken += 1;
+                    lastFiredAlbum = null;
                     applyPreferredAccentColor();
                     return;
                 }

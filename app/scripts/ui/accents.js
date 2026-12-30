@@ -69,19 +69,40 @@
         const expanded = normalized.length === 3
             ? normalized.split('').map(ch => ch + ch).join('')
             : normalized.slice(0, 6);
-        const r = parseInt(expanded.slice(0, 2), 16);
-        const g = parseInt(expanded.slice(2, 4), 16);
-        const b = parseInt(expanded.slice(4, 6), 16);
-        const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        const MIN_LUMINANCE = 0.7;
-        if (luminance >= MIN_LUMINANCE || luminance >= 0.99) {
+        let r = parseInt(expanded.slice(0, 2), 16);
+        let g = parseInt(expanded.slice(2, 4), 16);
+        let b = parseInt(expanded.slice(4, 6), 16);
+        let luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        const MIN_LUMINANCE = 0.45;
+        const MAX_SCALE = 4;
+        if (luminance >= MIN_LUMINANCE) {
             return `#${expanded}`;
         }
-        const factor = Math.min(1, (MIN_LUMINANCE - luminance) / (1 - luminance));
+        const scale = Math.min(MAX_SCALE, 255 / Math.max(r, g, b), MIN_LUMINANCE / luminance);
+        r *= scale;
+        g *= scale;
+        b *= scale;
+        luminance *= scale;
+        const factor = Math.max(0, (MIN_LUMINANCE - luminance) / (1 - luminance));
         const lightR = clampByte(r + ((255 - r) * factor));
         const lightG = clampByte(g + ((255 - g) * factor));
         const lightB = clampByte(b + ((255 - b) * factor));
         return `#${toHex(lightR)}${toHex(lightG)}${toHex(lightB)}`;
+    };
+
+    const toLinear = (value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+
+    const getPerceivedChroma = (rNorm, gNorm, bNorm) => {
+        const r = toLinear(rNorm);
+        const g = toLinear(gNorm);
+        const b = toLinear(bNorm);
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return Math.hypot(
+            1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+        );
     };
 
     const getColorInfo = (bucket) => {
@@ -95,12 +116,12 @@
         const max = Math.max(rNorm, gNorm, bNorm);
         const min = Math.min(rNorm, gNorm, bNorm);
         const luminance = 0.2126 * rNorm + 0.7152 * gNorm + 0.0722 * bNorm;
+        const lightness = (max + min) / 2;
+        const delta = max - min;
         let saturation = 0;
         let hue = 0;
         if (max !== min) {
-            const l = (max + min) / 2;
-            const delta = max - min;
-            if (l > 0.5) {
+            if (lightness > 0.5) {
                 const denom = 2 - max - min;
                 saturation = denom === 0 ? 0 : delta / denom;
             } else {
@@ -121,6 +142,8 @@
             bucket,
             hex: `#${toHex(avgR)}${toHex(avgG)}${toHex(avgB)}`,
             hue,
+            chroma: getPerceivedChroma(rNorm, gNorm, bNorm),
+            lightness,
             luminance,
             saturation,
         };
@@ -166,16 +189,15 @@
         }
     };
 
+    const getVibrantScore = (info) => info.chroma * Math.sqrt(info.bucket.count);
+
     const sortVibrantColors = (colorInfos) => colorInfos
         .filter(info =>
             info.saturation >= MIN_COLOR_SATURATION
-            && info.luminance >= MIN_COLOR_LUMINANCE
-            && info.luminance <= MAX_COLOR_LUMINANCE
+            && info.lightness >= MIN_COLOR_LUMINANCE
+            && info.lightness <= MAX_COLOR_LUMINANCE
         )
-        .sort((a, b) => {
-            if (b.luminance !== a.luminance) return b.luminance - a.luminance;
-            return b.bucket.count - a.bucket.count;
-        });
+        .sort((a, b) => getVibrantScore(b) - getVibrantScore(a));
 
     const getHueDistance = (a, b) => {
         const diff = Math.abs((a?.hue || 0) - (b?.hue || 0));

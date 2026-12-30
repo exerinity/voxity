@@ -37,7 +37,11 @@ function getQueueContextMenuTasks(item) {
             label: 'Re-add',
             icon: 'fa-solid fa-plus',
             action() {
-                queue.push({ ...item, meta: item.meta ? { ...item.meta } : undefined });
+                const copy = { ...item, id: ++queueIdCounter, meta: item.meta ? { ...item.meta } : undefined };
+                delete copy._durationLoading;
+                delete copy._pendingDurationEl;
+                queue.push(copy);
+                onQueueItemAdded(copy);
                 rqueue();
                 throw_error('Duplicated that track', true);
             },
@@ -90,7 +94,7 @@ function rqueue() {
 
         li.textContent = '';
         li.title = fullLabel || 'Unknown track';
-        li.addEventListener('dblclick', () => pindex(idx, { manual: true }));
+        li.addEventListener('dblclick', () => pindex(queue.indexOf(item), { manual: true }));
         li.addEventListener('click', () => {
             const cur = ul.querySelector('.queue-item.focus');
             if (cur) cur.classList.remove('focus');
@@ -114,7 +118,7 @@ function rqueue() {
         rem.title = 'Remove from queue';
         rem.addEventListener('click', (e) => {
             e.stopPropagation();
-            remq(idx);
+            remq(queue.indexOf(item));
         });
 
         const dur = document.createElement('span');
@@ -146,7 +150,6 @@ function rqueue() {
         });
 
         ul.appendChild(li);
-
-        calqueue();
     });
+    calqueue();
 }

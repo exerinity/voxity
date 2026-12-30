@@ -1,12 +1,18 @@
+const CTRL_HOTKEYS = ['KeyF', 'KeyV', 'ArrowLeft', 'ArrowRight', 'Escape'];
+
 document.addEventListener('keydown', (e) => {
     const t = e.target;
     const tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+    const is_slider = tag === 'input' && t.type === 'range';
 
     if (
         (t && t.isContentEditable) ||
-        tag === 'input' || tag === 'textarea' || tag === 'select' ||
+        (tag === 'input' && !is_slider) || tag === 'textarea' || tag === 'select' ||
         (t && t.closest && t.closest('[role="textbox"], [contenteditable="true"]'))
     ) return;
+
+    if (is_slider && e.code.startsWith('Arrow')) return;
+    if ((e.ctrlKey || e.metaKey) && !CTRL_HOTKEYS.includes(e.code)) return;
 
     const player = elements.player;
     if (!player) return;
